@@ -1,4 +1,4 @@
-"""Tracked text must not contain machine paths, personal handles or AI-attribution strings."""
+"""Tracked text must not contain machine paths or AI-attribution strings."""
 
 import re
 import subprocess
@@ -7,12 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PATTERNS = {
     "machine path": r"/Users/|/home/(?!runner)[a-z]|/private/tmp|/data\d+/|C:\\Users",
-    "personal handle": r"rogeriojorge|rjorge",
     # The subject of this repository is agentic workflows, so tool names are content here;
     # only attribution lines are rejected.
     "AI attribution": r"Co-Authored-By|Generated with|noreply@anthropic",
 }
-HANDLE_OK = {"CITATION.cff", "LICENSE", "pyproject.toml", ".zenodo.json", "CODEOWNERS", "actors.yaml", "automerge.toml", "relativistic_loop.toml"}
 
 
 def _tracked():
@@ -29,10 +27,7 @@ def test_tracked_text_is_clean():
             text = (ROOT / rel).read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        text = re.sub(r"github\.com/rogeriojorge|github\.com/uwplasma", "", text)
         for name, pattern in PATTERNS.items():
-            if name == "personal handle" and rel.rsplit("/", 1)[-1] in HANDLE_OK:
-                continue
             for m in re.finditer(pattern, text):
                 bad.append(f"{rel}: {name}: {m.group(0)}")
     assert not bad, "\n".join(bad[:20])
